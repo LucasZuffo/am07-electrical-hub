@@ -26,7 +26,7 @@ Se o Gerenciador estiver conectado, desconecte-o para liberar a porta. Caso o FO
 
 Para iniciar o receptor ao entrar no Windows, coloque um atalho para `Abrir_Telemetria_Inversor.bat` na pasta `shell:startup`. Acrescente `--so-receptor` ao destino do atalho para iniciar sem abrir o navegador. Se o atalho também informar a pasta `host`, coloque `--so-receptor` antes desse caminho.
 
-O checklist de energização está em rascunho para revisão pela equipe.
+Os checklists de EPIs, shakedown, acumulador, inversor e [ensaio de regeneração](ferramentas/checklists.html#regeneracao) estão em ferramentas/checklists.html. A configuração e os critérios de revisão estão em ferramentas/CHECKLISTS.md.
 
 ## Inventário compartilhado
 

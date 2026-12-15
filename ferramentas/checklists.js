@@ -25,22 +25,27 @@
     return runs[id] ||= {stage:0,checks:procedures[id].stages.map(s=>s.items.map(()=>false)),notes:'',startedAt:new Date().toISOString()};
   }
   function stageDone(run,i) { return run.checks[i].every(Boolean); }
+  function procedureGuide(title, entries) {
+    return `<details class="panel procedure-guide"><summary>${esc(title)}</summary><dl>${entries.map(([heading, detail])=>`<dt>${esc(heading)}</dt><dd>${esc(detail)}</dd>`).join('')}</dl></details>`;
+  }
   function procedure(id,focus=false) {
     const data = procedures[id], run = getRun(id), index = run.stage, stage = data.stages[index];
     const count = run.checks.flat().filter(Boolean).length, total = run.checks.flat().length;
     const done = count === total;
     app.innerHTML = `${back}<header data-procedure="${esc(id)}"><p class="eyebrow">${id === 'regeneracao' ? 'Bancada AM-07' : 'Procedimento / conferência da atividade'}</p><h1>${data.title}</h1><p class="intro">${data.description}</p></header>
       ${data.notice ? `<p class="notice danger">${esc(data.notice)}</p>` : id !== 'epi' ? '<p class="notice"><strong>Procedimento em revisão pela equipe de HV.</strong> O preenchimento registra a conferência; a liberação operacional depende do procedimento validado e do responsável pelo ensaio. Interrompa em caso de dúvida ou divergência.</p>' : ''}
-      ${data.stopGuidance ? `<details class="panel"><summary>O que fazer se for preciso interromper o ensaio</summary><p>${esc(data.stopGuidance)}</p></details>` : ''}
+      ${data.stopGuidance ? procedureGuide('Parada normal e emergência', data.stopGuidance) : ''}
+      ${data.limits ? `<dl class="procedure-limits" aria-label="Limites do ensaio">${data.limits.map(([value,label])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}
       ${data.questions ? `<details class="panel"><summary>Perguntas para validar a bancada antes de energizar</summary><ul>${data.questions.map(question=>`<li>${esc(question)}</li>`).join('')}</ul></details>` : ''}
+      ${data.faults ? procedureGuide('Falhas e parâmetros que devem permanecer inalterados', data.faults) : ''}
       <div class="progress-label"><span>${count} de ${total} itens conferidos</span><span>${Math.round(count/total*100)}%</span></div><progress value="${count}" max="${total}" aria-label="Progresso do checklist"></progress>
       <div class="layout" style="margin-top:24px"><nav class="stage-nav" aria-label="Etapas de ${data.title}">${data.stages.map((s,i)=>`<button type="button" data-stage="${i}" ${i>0 && !run.checks.slice(0,i).every(a=>a.every(Boolean))?'disabled':''} ${i===index?'aria-current="step"':''}><span class="num">${stageDone(run,i)?'✓':i+1}</span>${s.title}</button>`).join('')}<button type="button" data-reset>Iniciar nova conferência</button></nav>
       <div><section class="panel"><p class="eyebrow">Etapa ${index+1} de ${data.stages.length}</p><h2 id="stage-title" tabindex="-1">${stage.title}</h2>
-      ${stage.items.map((item,i)=>`<label class="check-row" for="check-${i}"><input id="check-${i}" data-check="${i}" type="checkbox" ${run.checks[index][i]?'checked':''}><span><strong>${item.title}</strong><small>${item.detail}</small></span></label>`).join('')}
+      ${stage.items.map((item,i)=>`<label class="check-row" for="check-${i}"><input id="check-${i}" data-check="${i}" type="checkbox" ${run.checks[index][i]?'checked':''}><span><strong>${esc(item.title)}</strong><small>${esc(item.detail)}</small>${item.code ? `<code class="check-code">${esc(item.code)}</code>` : ''}</span></label>`).join('')}
       <div class="step-actions"><button type="button" data-previous ${index===0?'disabled':''}>← Anterior</button>${index<data.stages.length-1?`<button class="primary" type="button" data-next ${!stageDone(run,index)?'disabled':''}>Próxima etapa →</button>`:`<span class="muted">${done?'Todos os itens conferidos.':'Confira todos os itens para concluir.'}</span>`}</div>
       ${done?'<div class="complete" role="status"><strong>Conferência preenchida.</strong><br>Use as observações para registrar o resultado desta atividade.</div>':''}</section>
       <section class="panel"><label for="run-notes" class="field-label">Observações do ensaio (nesta sessão)</label><textarea id="run-notes" maxlength="4000" placeholder="${esc(data.notesHint || 'Resultado, anomalias e pontos para revisão…')}">${esc(run.notes)}</textarea><small>Início: ${formatDate(run.startedAt)} · As marcações reiniciam ao recarregar a página.</small><div class="actions" style="margin-top:12px"><button type="button" data-export-run>Exportar conferência</button></div></section></div></div>
-      ${data.references ? `<footer class="source"><h2>Referências para a revisão da bancada</h2><ul>${data.references.map(([title,url])=>`<li><a href="${esc(url)}">${esc(title)}</a></li>`).join('')}</ul></footer>` : sources()}`;
+      ${data.references ? `<footer class="source"><h2>Referências para a revisão da bancada</h2><p>${esc(data.sourceNote)}</p><ul>${data.references.map(([title,url])=>`<li><a href="${esc(url)}">${esc(title)}</a></li>`).join('')}</ul></footer>` : sources()}`;
     if (focus) document.getElementById('stage-title').focus();
   }
   function shakedownIndex() {

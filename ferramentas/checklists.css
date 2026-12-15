@@ -51,3 +51,32 @@ h1,h2,h3,p { margin-top:0; } h1 { font-size:clamp(2rem,5vw,3.8rem); letter-spaci
       #060b1a var(--bench-photo) center top / 100% auto no-repeat;
   }
 }
+
+.procedure-guide dl { margin: 8px 0 0; }
+.procedure-guide dt { font-weight: 700; }
+.procedure-guide dd { margin: 3px 0 14px; color: var(--muted); }
+.procedure-guide dd:last-child { margin-bottom: 0; }
+.procedure-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.procedure-limits div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.procedure-limits dt { color: var(--muted); font-size: .8rem; }
+.procedure-limits dd { margin: 0; font-size: 1.3rem; font-weight: 750; }
+.check-code {
+  display: block;
+  margin-top: 8px;
+  color: var(--text);
+  font: .8rem/1.55 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

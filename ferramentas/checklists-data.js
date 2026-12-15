@@ -2,7 +2,7 @@
    Cada procedimento de bancada depende da validação da montagem e do plano de ensaio. */
 (() => {
   'use strict';
-  const row = (title, detail) => ({ title, detail });
+  const row = (title, detail, code) => ({ title, detail, code });
   const preparation = row('Área organizada e equipe informada', 'Delimitar a área, remover objetos soltos e definir o responsável e o acompanhante. Não trabalhar sozinho. Confirmar acesso à parada de emergência.');
   const ppe = row('EPIs conferidos para a atividade', 'Conferir luvas isolantes e de cobertura, proteção ocular/facial e demais EPIs definidos na avaliação de risco. A classe deve atender à tensão máxima do sistema atual.');
   const isolation = row('Isolamento e condição elétrica verificados', 'Aplicar o procedimento de seccionamento, bloqueio e verificação de ausência de tensão nos pontos previstos, com instrumento adequado verificado antes e depois. Células e segmentos permanecem energizados; não medir continuidade em circuito energizado.');
@@ -30,66 +30,91 @@
     ] },
     regeneracao: {
       title: 'Ensaio de regeneração',
-      description: 'O EMRAX aplica torque pelo inversor novo. O WEG devolve energia ao barramento CC compartilhado com o acumulador.',
-      notice: 'Validação técnica pendente. Antes de energizar, confirme a topologia, os limites e a parada dos dois inversores se o BMS abrir o contator com o eixo em movimento. A aprovação cabe ao responsável técnico da bancada.',
-      stopGuidance: 'Vá à posição segura prevista e aplique a rotina de parada aprovada. Em risco imediato, acione a emergência da bancada, mantenha a área isolada e siga o plano do laboratório. Com o contator aberto, os dois inversores continuam ligados entre si pelo barramento CC. O EMRAX pode gerar tensão enquanto gira, e os capacitores podem manter tensão após a parada. Confirme rotação zero, aplique o seccionamento e o bloqueio e comprove a descarga nos dois inversores antes de intervir. Registre e exporte a conferência mesmo se o ensaio for abortado.',
-      notesHint: 'Equipe e responsável, revisão do esquema, limites, corrente no WEG e no acumulador, tensão do barramento, logs, falhas e pendências…',
-      questions: [
-        'Quais são os modelos, revisões e firmwares dos dois inversores e as versões exatas dos motores?',
-        'Se o BMS abrir o contator com o eixo girando, como os dois inversores recebem o comando de parada? O que impede que a energia gerada eleve demais a tensão do barramento até o eixo parar?',
-        'Como a bancada limita a corrente de carga antes que o BMS abra o contator? Como reage se o limite de carga (CCL) cair a zero ou se o sinal do BMS se perder?',
-        'Qual é a sequência aprovada de pré-carga e descarga do barramento comum com os dois inversores conectados? Onde medir e quais são os limites de tensão e tempos de espera?',
-        'Quais sinais permitem distinguir geração no ramo WEG de carga líquida no acumulador? Quais são os sentidos e limites previstos em cada ponto?',
-        'Quais são os limites verificados de tensão, corrente, potência, torque, rotação e temperatura, inclusive do acoplamento? Quem libera o primeiro ponto de ensaio?'
+      description: 'Roteiro de 90 V para o FE_UFPR 4.0, com o EMRAX 208 aplicando torque e o motor de indução WEG como carga no barramento CC comum.',
+      notice: 'Na montagem descrita, a SW_MAIN está inoperante. Antes de energizar, confirme com o responsável o corte físico do acumulador e a parada do WEG. Fechar o Gerenciador ou perder o USB mantém o último comando. Na calibração, Parar e a subtensão ficam indisponíveis. Avance somente após confirmar a etapa anterior.',
+      limits: [
+        ['10 A', 'Corrente máxima de comando (iq_max)'],
+        ['150 rpm', 'Teto dos testes regulares pelo EMRAX'],
+        ['500 rpm', 'Teto de rotação imposta pelo WEG']
       ],
+      stopGuidance: [
+        ['Parada normal', 'Retire a carga do WEG primeiro. Aplique 0 rpm em Velocidade ou 0 N·m em Torque, espere o eixo parar e clique em Parar. Desligue o acionamento WEG, abra o contator da bateria e confirme a descarga com multímetro nos pontos previstos. Desconecte a interface e desligue a fonte auxiliar por último.'],
+        ['Emergência ou perda da alimentação auxiliar', 'A pessoa encarregada abre de imediato o contator da bateria e a equipe desliga o acionamento WEG conforme o plano aprovado. O operador clica em Parar em paralelo, se a interface responder. Na calibração, o corte físico é indispensável. Mantenha a área isolada até confirmar rotação zero e ausência de tensão.'],
+        ['Barramento e retomada', 'O WEG pode continuar movimentando o eixo, e o EMRAX pode gerar tensão enquanto gira. A subtensão de 70 V atua em RUN e depende de a tensão cair abaixo do limiar. Para retomar, confirme a causa resolvida, eixo parado, fonte auxiliar ligada e estado IDLE. Refaça a pré-carga antes de fechar o contator.']
+      ],
+      questions: [
+        'Antes de aplicar carga, como os dois acionamentos param se o BMS abrir o contator com o WEG ativo? O que mantém a tensão do barramento dentro do limite até o eixo parar?',
+        'Como o WEG respeita o limite de corrente de carga do BMS antes da abertura do contator? Como a bancada reage se esse limite chegar a zero ou o sinal ficar inválido?',
+        'Como medir o fluxo no ramo CC do WEG e a corrente líquida no acumulador? Quais são os sinais e limites aprovados para a configuração montada?'
+      ],
+      faults: [
+        ['Qualquer FAULT', 'Registre o código e a etapa antes de Limpar falha. Se a mesma falha ocorrer duas vezes seguidas, encerre o ensaio.'],
+        ['OVERCURRENT / GATE_DRIVER', 'Verifique a ocorrência de sobrecorrente ou atuação do módulo. Verifique alimentação auxiliar, DB37 e temperatura conforme o diagnóstico aprovado.'],
+        ['UNDERVOLTAGE', 'Confira a tensão e o estado da bateria, do fusível e do contator. O limiar configurado neste roteiro é 70 V em RUN.'],
+        ['SENSOR_LOSS / CURRENT_SENSE', 'Verifique encoder e possibilidade de eixo travado ou pesado em SENSOR_LOSS. Em CURRENT_SENSE durante a calibração, verifique fases e sensores de corrente com o sistema desenergizado.'],
+        ['Gerenciador travado ou USB perdido', 'Aplique a rotina de emergência. O inversor pode continuar no último comando.'],
+        ['Parâmetros e abas fora do ensaio', 'Mantenha module_faults_en, oc_trip_a, vbus_ovr, ol_run e fw_en. Deixe as abas Autoajuste, inclusive Medir Km, e Sem sensor fora deste roteiro.']
+      ],
+      notesHint: 'Data, equipe, tensão inicial, duas calibrações, rpm, torque WEG, Iq, Id, Vbus, temperaturas, falhas e arquivos das capturas…',
+      sourceNote: 'Roteiro de testes básicos de 90 V fornecido pelo responsável pelo inversor FE_UFPR 4.0.',
       references: [
-        ['NR-10 · análise de risco, desenergização e procedimentos', 'https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadoras/normas-regulamentadoras-vigentes/norma-regulamentadora-no-10-nr-10'],
-        ['NR-12 · proteções mecânicas e parada de emergência', 'https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadoras/normas-regulamentadoras-vigentes/nr-12-atualizada-2024.pdf'],
-        ['ABB · fluxo da energia de frenagem em um barramento CC comum', 'https://library.e.abb.com/public/20be376000f34dd6b9c513580cf56423/Technical_guide_No_8_3AFE64362534_RevC.pdf#page=23'],
+        ['NR-10 · desenergização e ensaios elétricos', 'https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/arquivos/normas-regulamentadoras/nr-10-atualizada-2019-1.pdf#page=5'],
+        ['NR-12 · proteções mecânicas e parada de emergência', 'https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadoras-vigentes/nr-12-atualizada-2025.pdf/view'],
+        ['ABB · fluxo de energia em um barramento CC comum', 'https://library.e.abb.com/public/20be376000f34dd6b9c513580cf56423/Technical_guide_No_8_3AFE64362534_RevC.pdf#page=23'],
         ['EMRAX · manual e folhas técnicas', 'https://emrax.com/downloads/'],
         ['Danfoss · tensão gerada por motor de ímãs permanentes em rotação', 'https://assets.danfoss.com/documents/276186/AB361177383581en-000001.pdf#page=6'],
         ['Orion BMS 2 · limite de corrente de carga (CCL)', 'https://www.orionbms.com/manuals/utility_o2/acc_ccl.html']
       ],
       stages: [
-        { title: 'Planejar e liberar a bancada', items: [
-          row('Equipe, área e emergência preparadas', 'Definir responsável técnico, operador e observador com acesso à parada. Delimitar a área, afastar pessoas e combinar sinais de parada, rota de saída e resposta a choque ou incidente com o acumulador.'),
+        { title: 'Preparar bancada e equipe', items: [
+          row('Equipe, área e parada física liberadas', 'Defina operador da interface, pessoa dedicada ao contator e quem desliga o WEG. Delimite a área, confirme o acesso aos comandos físicos e valide a parada independente do USB, da SW_MAIN e da indicação de subtensão.'),
           ppe,
-          row('Instrumentos e proteções coletivas conferidos', 'Inspecionar ferramentas isoladas, barreiras, multímetro, pontas e sensores. Confirmar faixa, categoria e isolação adequadas a cada ponto previsto, inclusive na aquisição de dados.'),
-          row('Barramento CC comum e retorno ao acumulador aprovados', 'Conferir no diagrama o acumulador, os contatores e a derivação HV+/HV− para o WEG e para o inversor novo. Confirmar com a documentação dos dois inversores a compatibilidade com o barramento compartilhado e com o retorno de energia ao acumulador. Validar como o barramento será protegido se o acumulador for isolado durante a regeneração.'),
-          row('Análise de risco e plano de ensaio aprovados', 'Registrar manuais e revisões, limites de tensão, corrente, potência, energia, rotação, torque e temperatura, rampas, duração, pontos de medição e condições de parada. Validar procedimentos de operação, emergência e retorno ao estado seguro para a configuração montada.')
+          isolation,
+          row('Montagem mecânica e refrigeração prontas', 'Com as energias isoladas, confira fixação, aperto, alinhamento e giro livre do conjunto pelo método aprovado. Instale a proteção do acoplamento e das partes girantes. Deixe o WEG desligado e livre. Ligue a refrigeração antes de rodar e monitore as temperaturas com instrumento apropriado, pois o Gerenciador ainda não as lê.'),
+          row('Conexões, polaridade e proteções conferidas', 'Com o barramento desenergizado, inspecione barramentos e cabos contra curtos e danos. Confira HV+ e HV− até os dois inversores com o esquema e multímetro, nos pontos previstos. Confirme fusível, contator, pré-carga, barreiras, fases U/V/W do EMRAX, encoder e DB37. Manuseie o encoder somente com a placa desligada.'),
+          row('Fonte auxiliar e computador conferidos', 'Meça de 18 a 30 V na saída da fonte que alimenta placa e módulo. O roteiro indica consumo aproximado de 40 W. Use o computador na própria bateria, com o carregador desconectado.'),
+          row('Limites e configuração do ensaio registrados', 'Confirme a montagem de 90 V e o firmware da FE_UFPR 4.0. Registre os limites de temperatura e as condições de parada. Mantenha iq_max em 10 A, cerca de 5 N·m. A exceção a 150 rpm pelo EMRAX é o ensaio opcional de 300 rpm, com autorização específica. Os 500 rpm do WEG são um teto de segurança do roteiro, sem previsão de tracionar neste ensaio.')
         ] },
-        { title: 'Bloquear e comprovar descarga', items: [
-          row('Fontes bloqueadas e eixo imobilizado', 'Seccionar, bloquear e sinalizar todas as fontes conforme o procedimento aprovado, incluindo acumulador, rede e alimentações auxiliares capazes de reenergizar a bancada. Impedir o movimento do eixo antes da intervenção.'),
-          row('Capacitores dos dois inversores descarregados', 'Cumprir o método e o tempo de espera aprovados para o barramento comum com os dois inversores conectados e para outras energias armazenadas. Se a descarga falhar ou a tensão reaparecer, manter a área bloqueada e comunicar o responsável.'),
-          row('Ausência de tensão comprovada', 'Verificar o instrumento antes e depois. Registrar as medições nos pontos previstos junto aos dois inversores, entre polos e em relação à carcaça ou terra conforme o esquema. Manter as partes vivas protegidas, inclusive a montante dos contatores do acumulador.')
+        { title: 'Ligar controle e conferir firmware', items: [
+          row('Fonte auxiliar ligada antes do USB', 'Mantenha o contator da bateria aberto. Ligue primeiro a fonte auxiliar da placa e do módulo, depois conecte o USB da LaunchPad. Durante todo o ensaio, mantenha a alimentação auxiliar enquanto o barramento estiver energizado.'),
+          row('Gerenciador conectado', 'Na pasta foc_f28379d/host, ative o ambiente conforme o sistema e execute o comando do Gerenciador. Selecione a segunda porta do XDS100, normalmente /dev/ttyUSB1 no Linux. Clique em Conectar e marque Atualizar valores automaticamente.', 'Linux:   source .venv/bin/activate\nFish:    source .venv/bin/activate.fish\nWindows: .venv\\Scripts\\activate\nDepois:  python -m foc_debug --lang pt'),
+          row('Estado inicial IDLE confirmado', 'O roteiro prevê OVERCURRENT | GATE_DRIVER na inicialização com o contator aberto. Registre a indicação e use Limpar falha uma ou duas vezes somente para esse estado inicial previsto. Se persistir, mantenha o contator aberto e confira a fonte auxiliar e o DB37.'),
+          row('Parâmetros de partida conferidos somente por leitura', 'Na aba Avançado, use Ctrl+F para localizar os nomes. Se houver divergência, interrompa e confirme a versão de firmware com o responsável pelo inversor.', 'module_faults_en = 1\nvbus_ovr = 0\niq_max = 10\nvmax_frac = 0.15\noc_trip_a = 40\nalign_id_a = 8\nfw_en = 0\nangle_src = 0\nflux_vs = 0.0342')
         ] },
-        { title: 'Inspecionar a montagem', items: [
-          row('Barramentos e cabos sem curto ou dano', 'Com os trechos isolados e sem tensão, inspecionar barramentos, cabos e conectores. Verificar continuidade dos condutores e possíveis curtos entre polos, fases ou carcaças conforme o esquema e o método aprovado. Aplicar ensaio de isolação somente nos trechos e condições autorizados pelos fabricantes.'),
-          row('Polaridade e conexões verificadas em dupla', 'Rastrear HV+ e HV− do acumulador até a entrada CC de cada inversor com o esquema e os trechos isolados. Conferir as fases de cada inversor até seu motor, travas, aperto e alívio de tração. Medição em saída energizada, se exigida pelo plano, requer procedimento próprio, pontos protegidos e profissional autorizado.'),
-          row('Proteção elétrica da bancada conferida', 'Verificar fusíveis, contatores, seccionamento, continuidade de proteção e aterramento das carcaças conforme o diagrama, preservando o esquema de isolação do barramento. Conferir invólucros, barreiras e segregação dos cabos de potência e controle.'),
-          row('Conjunto mecânico e arrefecimento aprovados', 'Conferir fixação, alinhamento e capacidade de rotação e torque do acoplamento. Instalar as proteções do eixo, acoplamento e rotor exposto. Verificar circuito de arrefecimento, vazão prevista e ausência de vazamentos.')
+        { title: 'Energizar e habilitar subtensão', items: [
+          row('BMS, WEG e zona de exclusão conferidos', 'Confira falhas, comunicação e permissões do BMS, leituras do acumulador e os estados previstos dos dois inversores. Mantenha o WEG desabilitado, a FE_UFPR em IDLE e a zona de exclusão livre.'),
+          row('Pré-carga concluída e Vbus conferido', 'Com a fonte auxiliar ligada e IDLE confirmado, faça a pré-carga aprovada do barramento comum e feche o contator. Compare Vbus do Gerenciador com o multímetro em ponto protegido. O roteiro aceita diferença de até 3 V com o barramento energizado. Se exceder, abra o contator e investigue.'),
+          row('Subtensão de 70 V habilitada e confirmada', 'Na aba Avançado, escreva primeiro o limiar e depois habilite a proteção. Para escrever, dê duplo clique no valor, digite, pressione Enter e confirme ok na coluna Status. Confira os dois valores por leitura antes de avançar.', '1. uv_trip_v = 70\n2. uv_en = 1')
         ] },
-        { title: 'Checar controle e BMS', items: [
-          row('Controle ligado com potência e torque inibidos', 'Seguir a sequência de baixa tensão aprovada. Confirmar leitura de zero rpm, comando de torque zerado, saídas inibidas e impedimento de partida ou rearme automático.'),
-          row('Sensor do BMS e limites do acumulador conferidos', 'Conferir zero, sentido e plausibilidade do sensor de corrente do acumulador. Verificar falhas, comunicação, tensões, temperaturas, estado de carga e os limites de carga (CCL) e descarga (DCL) válidos para o ensaio.'),
-          row('Atuação do BMS e abertura do contator validadas', 'Confirmar como o comando do WEG respeita o CCL antes de uma falha. Validar a atuação do BMS por excesso de corrente e a resposta a CCL zerado ou inválido por simulação ou teste controlado aprovado. Documentar o sinal de abertura aos dois inversores, a retirada de torque e a proteção do barramento enquanto o eixo ainda gira.'),
-          row('Inversores e sinais conferidos', 'Conferir motores, firmwares, origem dos comandos, sensores, sinais e limites. Validar o modo de torque do EMRAX e o modo de carga do WEG, com a resposta prevista à perda do comando. Ler os diagnósticos dos dois inversores na alimentação de controle, quando disponíveis.'),
-          row('Shutdown e resposta a falhas verificados', 'Pelo plano de comissionamento, testar sem rotação e nas condições seguras previstas a parada de emergência, os intertravamentos, o monitor de isolamento quando previsto e a resposta à perda de comando ou energia. Confirmar o estado seguro de ambos os acionamentos e o comportamento na perda da carga regenerativa.')
+        { title: 'Calibrar o EMRAX', items: [
+          row('Primeira calibração concluída', 'Repita a calibração sempre que a placa for ligada. Confirme WEG desligado e livre, proteções montadas, eixo livre de pessoas e pessoa dedicada ao contator em posição segura. Clique em Calibrar e espere IDLE. O eixo gira nos dois sentidos por cerca de 33 s. Em emergência, aplique o corte físico aprovado. A interface pode levar até 33 s para sair da calibração mesmo após o corte.'),
+          row('Primeiros resultados anotados', 'Confirme os dois status e anote alinhamento, diferença angular e corrente de alinhamento. O align_delta era cerca de 6° com o rotor livre e pode aumentar com o motor acoplado.', 'phase_id_status = 1\ncal_status = 1\nalign_offset ≈ 107° elétricos\nalign_delta = registrar\nalign_id_a = registrar'),
+          row('Repetibilidade e exceções verificadas', 'Calibre novamente e compare o align_offset das duas rodadas. A diferença deve ser de até 1°. Se align_delta ficar acima de 20°, o roteiro prevê align_id_a = 12 em IDLE e repetir as duas calibrações com autorização do responsável. Se o offset ficar longe de 107°, variar mais de 1° ou houver falha, interrompa e revise fases e encoder.')
         ] },
-        { title: 'Energizar com torque inibido', items: [
-          row('Bancada fechada e zona de exclusão liberada', 'Conferir invólucros e proteções montados, retirada de ferramentas e dispositivos temporários conforme o procedimento e pessoas fora da zona de risco. Confirmar operador e observador em posição segura.'),
-          row('Pré-carga comum e contatores dentro do previsto', 'Executar a sequência aprovada para o barramento compartilhado e a capacitância dos dois inversores. Conferir evolução da tensão, tempo de pré-carga, estados dos contatores e concordância das leituras nos dois inversores. Abortar em caso de timeout ou divergência.'),
-          row('Diagnóstico final do BMS e dos dois inversores', 'Conferir falhas e estados após energizar, tensão do barramento nas entradas dos dois inversores, arrefecimento e permissão de carga do acumulador. Registrar as leituras antes de autorizar torque.')
+        { title: 'Primeiro giro e corte a 50 rpm', items: [
+          row('Modo e osciloscópio preparados', 'Mude entre Torque e Velocidade somente em IDLE. Em Velocidade, aplique 0 antes de Rodar para limpar a referência anterior. Em Torque, entre em RUN antes de aplicar a referência. Selecione Id, Iq, omega_elec e vbus no osciloscópio, ajuste decim em 10 e inicie a captura.'),
+          row('Primeiro giro suave e no sentido esperado', 'Com o WEG desligado, em Velocidade aplique 0 rpm, clique em Rodar e confirme RUN com o eixo parado. Aplique 50 rpm. Confirme aceleração suave e leitura próxima de +50 rpm coerente com o sentido real. Interrompa se houver tranco, vibração ou sentido inesperado.'),
+          row('Corte por abertura do contator validado a 50 rpm', 'Com o WEG desligado, a pessoa designada abre o contator no teste autorizado de 50 rpm. Espere FAULT UNDERVOLTAGE em poucos segundos e parada por inércia. Se a falha esperada não aparecer, acione Parar e o procedimento de emergência, confira uv_en e uv_trip_v e interrompa o roteiro. Essa verificação é específica ao WEG desligado.'),
+          row('Retomada controlada após o teste de corte', 'Com o eixo parado e a fonte auxiliar ligada, registre o evento, use Limpar falha, confirme IDLE e repita a pré-carga antes de fechar o contator. Confira Vbus e os estados do BMS e dos inversores.')
         ] },
-        { title: 'Ensaiar torque e regeneração', items: [
-          row('Torque e regeneração confirmados no primeiro ponto', 'No ponto de baixa energia autorizado, confirmar que o EMRAX aplica torque, o torque do WEG se opõe à rotação e o ramo CC do WEG entrega potência ao barramento pela medição ou telemetria validada. Usar a leitura do BMS para identificar se o acumulador está recebendo ou fornecendo corrente líquida.'),
-          row('Telemetria acompanhada durante o ensaio', 'Registrar rotação, torque, tensão do barramento, corrente ou potência no ramo WEG e corrente líquida no acumulador, com os sentidos documentados. Acompanhar CCL, temperaturas e tensões das células. Avançar por patamares somente dentro do plano.'),
-          row('Condições de parada acompanhadas', 'Interromper por sobretensão, sobrecorrente, sobrerrotação, perda de frenagem, comunicação ou arrefecimento, falha de proteção, sentido incorreto, ruído, vibração, fumaça ou vazamento. Aplicar a parada prevista para a falha e manter a área isolada até liberar a intervenção.')
+        { title: 'Ensaiar sem carga', items: [
+          row('Degraus de velocidade verificados', 'Com o WEG desligado e girando livre com o EMRAX, aplique os degraus indicados por cerca de 20 s cada. Registre estabilidade, Id próximo de zero e Iq estável abaixo de 10 A. Se houver oscilação lenta, pare. O roteiro prevê ki_w = 0.005 em IDLE e repetição com autorização do responsável.', '0 → 50 → 100 → 150 → 100 → 0 rpm'),
+          row('Degraus de torque verificados', 'Pare e selecione Torque em IDLE. Clique em Rodar e então aplique os degraus. Com atrito, o eixo pode ficar parado no menor degrau. O roteiro relata que o eixo pode subir a cerca de 180 rpm em torque. Monitore a rotação e retire torque antes de exceder o teto regular de 150 rpm. Ao concluir, aplique 0 N·m, espere o eixo parar e clique em Parar.', '0.5 → 1 → 2 N·m')
         ] },
-        { title: 'Desligar e documentar', items: [
-          row('Parada coordenada e rotação zero confirmada', 'Executar a rotina aprovada dos dois acionamentos, com controle da tensão do barramento até a parada do eixo. Confirmar rotação zero e impedir novo movimento.'),
-          row('Fontes isoladas e descarga comprovada novamente', 'Seccionar e bloquear as fontes, cumprir a descarga dos dois inversores e repetir a verificação de ausência de tensão antes de retirar barreiras, mexer em cabos ou fazer ajustes.'),
-          row('Resultado, evidências e pendências registrados', 'Anotar equipe, responsável, data, configuração, limites, medições, falhas e ações. Referenciar os logs e a evidência do sentido da potência. Registrar se o ensaio foi concluído ou abortado, exportar a conferência e indicar quem libera uma nova tentativa.')
+        { title: 'Ensaiar com carga WEG', items: [
+          row('Resposta do barramento à abertura do contator aprovada', 'Antes de aplicar carga, confirme com o responsável a resposta dos dois acionamentos e a proteção de tensão se o BMS abrir o contator com o WEG ativo. Valide o respeito ao CCL do acumulador e a reação a perda de sinal, CCL zero, perda de frenagem ou sobretemperatura pelo plano aprovado.'),
+          row('EMRAX a 100 rpm e WEG em torque de frenagem', 'Com WEG em torque zero, coloque o EMRAX em Velocidade, aplique 0 rpm, clique em Rodar e aplique 100 rpm. Use o WEG somente em controle de torque de frenagem. Mantenha o EMRAX como único controlador de velocidade.'),
+          row('Carga aplicada em degraus e limitada por Iq', 'Aumente a frenagem do WEG em degraus de cerca de 20 s. Confirme o sentido da potência no ramo CC do WEG e registre separadamente a corrente líquida no acumulador. Espera-se retorno a 100 rpm após cada degrau e aumento aproximado de 2 A de Iq por N·m. Pare de aumentar ao atingir 8 A. Reduza a carga se Iq chegar a 10 A ou se a rotação deixar de voltar a 100 rpm. Monitore Vbus, CCL e temperaturas.', 'WEG: 0.5 → 1 → 2 → 3 N·m de frenagem\nEstimativa do roteiro: torque EMRAX (N·m) ≈ 0.51 × Iq (A)'),
+          row('Carga removida antes da parada do EMRAX', 'Retire primeiro a carga do WEG. Aplique 0 rpm no EMRAX, aguarde a parada do eixo e clique em Parar. Desligue o acionamento WEG antes de prosseguir.')
+        ] },
+        { title: 'Opcional a 300 rpm', items: [
+          row('Decisão sobre o opcional registrada', 'Se dispensado, registre e avance para Desligar e registrar. Se aprovado pelo responsável após todos os testes anteriores, confirme WEG desligado, proteções e controle de rotação. Em IDLE, escreva vmax_frac = 0.30, aplique 0 rpm em Velocidade, clique em Rodar e aplique os degraus. O roteiro estima risco de chegar a cerca de 370 rpm se houver desvio. No fim, aplique 0 rpm, espere parar, clique em Parar e restaure vmax_frac = 0.15 em IDLE.', '100 → 200 → 300 rpm, somente neste opcional')
+        ] },
+        { title: 'Desligar e registrar', items: [
+          row('WEG desligado e eixo parado', 'Retire a carga, aplique referência zero no modo ativo, aguarde rotação zero, clique em Parar e confirme IDLE. Confirme o acionamento WEG desligado. Mantenha a área isolada.'),
+          row('Barramento isolado e ausência de tensão comprovada', 'Abra o contator da bateria, mantendo a fonte auxiliar ligada. Siga o procedimento de seccionamento e bloqueio. Espere a descarga e confirme com multímetro nos pontos previstos dos dois inversores. Perto de zero, a indicação Vbus do Gerenciador pode estar incorreta.'),
+          row('Fonte auxiliar desligada por último', 'Só após confirmar a descarga, desconecte a interface e desligue a fonte auxiliar. A calibração e os valores temporários se perdem ao desligar. No próximo ensaio, repita a partida, a configuração e a calibração.'),
+          row('Resultados e arquivos de captura registrados', 'Anote data, quem operou, tensão inicial, as duas calibrações, decisão sobre o opcional e eventuais falhas. O comando Salvar última em CSV guarda apenas a última captura curta. Para o contexto do ensaio completo, guarde também imagens das telas correspondentes. Exporte a conferência mesmo em caso de interrupção.', 'Calibração: align_offset | align_delta | align_id_a\nPor teste: rpm pedida | rpm medida | torque WEG | Iq | Id\nVbus (tela e multímetro) | temperaturas | falhas | arquivo')
         ] }
       ]
     }

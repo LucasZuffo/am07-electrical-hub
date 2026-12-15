@@ -9,9 +9,10 @@ Abra `ferramentas/checklists.html` por um servidor HTTP estático. O endereço a
 - Ligar acumulador: área, EPIs/isolamento, barramentos/conexões, BMS/proteções,
   preparação da habilitação e verificação dos estados de HV.
 - Ligar inversor/motor: preparação, configuração, cabos HV, acumulador e ensaio.
-- [Ensaio de regeneração](checklists.html#regeneracao) com torque no EMRAX e
-  regeneração pelo WEG no barramento CC compartilhado com o acumulador.
-  A guia inclui a foto da bancada, as verificações, a parada e o registro do ensaio.
+- [Ensaio de regeneração](checklists.html#regeneracao) com o roteiro de 90 V do
+  FE_UFPR 4.0, EMRAX 208 e motor de indução WEG em barramento CC comum. A guia
+  inclui partida, calibração, corte a 50 rpm, ensaios sem e com carga,
+  ensaio opcional a 300 rpm, desligamento e registro.
 - Shakedown: os 119 itens da seção EV da folha FSAE-B 2026 Rev1, páginas 11–19.
   EV66 não está no documento original. As outras seções da inspeção SAE não estão incluídas.
 
@@ -22,12 +23,12 @@ classes de luvas, parâmetros do inversor ou sequências específicas de chaves
 como se já estivessem aprovados para o AM-07. Acrescentar identificação/fotos dos
 comandos e validar a sequência com os responsáveis antes do uso operacional.
 
-Na regeneração, o sensor do BMS mede a corrente líquida do acumulador. O ramo WEG
-pode entregar energia ao barramento enquanto o EMRAX consome energia pelo
-inversor novo. A revisão técnica precisa confirmar como o WEG respeita o limite
-de carga e como os dois inversores e o barramento reagem se o BMS abrir o
-contator com o eixo ainda girando. As perguntas de validação e as referências
-estão na guia. Registre e exporte as observações também em caso de interrupção.
+Os parâmetros e os limites da guia de regeneração vêm do roteiro fornecido para
+essa configuração de 90 V. O corte obrigatório a 50 rpm é feito com o WEG
+desligado. Antes de aplicar carga, confirme a atuação dos dois acionamentos, o
+controle da tensão do barramento se o BMS abrir o contator e o respeito ao limite
+de carga do acumulador. Anote separadamente a potência no ramo WEG e a corrente
+líquida no acumulador. Exporte as observações também em caso de interrupção.
 
 ## Persistência
 
